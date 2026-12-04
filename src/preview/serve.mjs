@@ -62,7 +62,7 @@ self.addEventListener('fetch', event => {
 `)]);
 
 const host = '127.0.0.1';
-const port = Number(process.env.PORT ?? 4184);
+const port = Number(process.env.PORT ?? 4293);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid Dev port');
 
 createServer((request, response) => {
