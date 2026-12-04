@@ -4,4 +4,5 @@ body {
   background: var(--kg-app-bg);
 }
 #areas-content { display: grid; gap: var(--agentic-control-padding-block); min-width: 0; }
-#table { max-block-size: 55vh; overflow: auto; }
+/* Bound the table slot; the Design System frame owns scrolling and the sticky header. */
+#table { display: grid; grid-template-rows: minmax(0, 1fr); max-block-size: 55vh; }

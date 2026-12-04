@@ -46,7 +46,7 @@ const assets = new Map([
 const designAssets = {
   js: ['dashboard.mjs', 'map-panel.js', 'toolbar-icons.js', 'annotation-targets.js'],
   css: ['vendor/shared-ui-profile.css', 'vendor/typography.css', 'vendor/base-profile.css',
-    'vendor/graph-profile.css', 'map-panel.css', 'floating-panel.css', 'toolbar.css'],
+    'vendor/graph-profile.css', 'map-panel.css', 'floating-panel.css', 'toolbar.css', 'collection-layout.css'],
 };
 for (const [type, files] of [[js, designAssets.js], [css, designAssets.css], ['application/json', ['icons.json']]]) {
   for (const path of files) assets.set('/design/' + path, [type, designFile(path)]);
