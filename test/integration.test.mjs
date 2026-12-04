@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { projectTable } from '@agentic-base/views-react';
 import { openDatabase } from '../src/index.mjs';
 
 test('two product identities share writable records through Base and a third can only read', async t => {
@@ -19,7 +18,7 @@ test('two product identities share writable records through Base and a third can
     if (dataset !== baseId) return false;
     if (actorId === 'geo-curator') return true;
     if (actorId === 'launch-editor') return operation === 'record.create' || operation === 'record.list';
-    return actorId === 'commerce-reader' && operation === 'record.list';
+    return actorId === 'commerce-reader' && ['record.list', 'view.project'].includes(operation);
   };
   const first = openDatabase({ filename, authorize });
   const second = openDatabase({ filename, authorize });
@@ -47,11 +46,12 @@ test('two product identities share writable records through Base and a third can
   const visible = await call(second, 'commerce-reader', 'record.list', { baseId, tableId });
   assert.ok(visible.ok, visible.error?.message);
   assert.equal(visible.data.total, 1);
-  const projected = projectTable({
-    table: { id: tableId, fields }, records: visible.data.records, view: { kind: 'table' },
+  const projected = await call(second, 'commerce-reader', 'view.project', {
+    baseId, tableId, view: { kind: 'table' },
   });
-  assert.equal(projected.rows.length, 1);
-  assert.equal(projected.rows[0].id, winners.find(result => result.ok).data.record.id);
+  assert.ok(projected.ok, projected.error?.message);
+  assert.equal(projected.data.projection.rows.length, 1);
+  assert.equal(projected.data.projection.rows[0].id, winners.find(result => result.ok).data.record.id);
 
   const losingClient = winners[0].ok ? [second, 'launch-editor', 'second'] : [first, 'geo-curator', 'first'];
   const next = await create(...losingClient, visible.data.revision);
