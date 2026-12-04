@@ -10,7 +10,13 @@ const basePackage = dirname(dirname(require.resolve('@agentic-base/views-react')
 const gitDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
   encoding: 'utf8', cwd: import.meta.dirname,
 }).trim();
-const geo = process.env.AGENTIC_GEO_ROOT ?? resolve(gitDir, '..', '..', 'agentic-geo');
+const ownerRoot = resolve(gitDir, '..', '..');
+const geo = process.env.AGENTIC_GEO_ROOT ?? join(ownerRoot, 'agentic-geo');
+const designRoot = process.env.AGENTIC_DESIGN_SYSTEM_ROOT ?? join(ownerRoot, 'agentic-design-system');
+const designRevision = '7939d738d45a873525a25e1ad679a78fb9ba3805';
+const designFile = path => execFileSync('git', ['-C', designRoot, 'show', `${designRevision}:site/${path}`], {
+  maxBuffer: 500_000,
+});
 const geoRevision = '3a536741c94e302019a1b46a502d0247354b74ec';
 const geoFile = path => execFileSync('git', ['-C', geo, 'show', `${geoRevision}:${path}`], { maxBuffer: 500_000 });
 const pack = 'data/sg/planning-areas';
@@ -21,15 +27,15 @@ if (data.length !== manifest.artifact.bytes || hash(data) !== manifest.artifact.
   throw new Error('Planning area checksum mismatch');
 }
 
-const baseFile = path => readFileSync(join(basePackage, 'packages/views-react/dist', path));
+const baseFile = path => readFileSync(join(basePackage, 'packages/views-react', path));
 const staticFile = path => readFileSync(new URL(path, import.meta.url));
 const html = 'text/html; charset=utf-8', js = 'text/javascript; charset=utf-8', css = 'text/css; charset=utf-8';
 const assets = new Map([
   ['/', [html, staticFile('index.html')]],
   ['/preview.css', [css, staticFile('preview.css')]],
   ['/preview.mjs', [js, staticFile('preview.mjs')]],
-  ['/base-table.js', [js, baseFile('browser-data-view.js')]],
-  ['/base-table.css', [css, baseFile('browser-data-view.css')]],
+  ['/base-table.js', [js, baseFile('dist/browser-data-view.js')]],
+  ['/base-table.css', [css, baseFile('src/browser/browserDataView.css')]],
   ['/svg-view.mjs', [js, geoFile('src/svg-view.mjs')]],
   ['/core.mjs', [js, geoFile('src/core.mjs')]],
   ['/areas.json', ['application/json', Buffer.from(JSON.stringify({
@@ -37,6 +43,14 @@ const assets = new Map([
     sourceUrl: manifest.sourceUrl, license: manifest.license, licenseUrl: manifest.licenseUrl,
   }))]],
 ]);
+const designAssets = {
+  js: ['dashboard.mjs', 'map-panel.js', 'toolbar-icons.js', 'annotation-targets.js'],
+  css: ['vendor/shared-ui-profile.css', 'vendor/typography.css', 'vendor/base-profile.css',
+    'vendor/graph-profile.css', 'map-panel.css', 'floating-panel.css', 'toolbar.css'],
+};
+for (const [type, files] of [[js, designAssets.js], [css, designAssets.css], ['application/json', ['icons.json']]]) {
+  for (const path of files) assets.set('/design/' + path, [type, designFile(path)]);
+}
 if ([...assets.values()].some(([, bytes]) => bytes.length >= 500_000)) {
   throw new Error('Preview asset exceeds the 500 KB limit');
 }

@@ -1,11 +1,35 @@
-const areas = document.querySelector('#areas');
+import { createNativeDashboard } from '/design/dashboard.mjs';
+import { createMapPanel, readMapPalette } from '/design/map-panel.js';
+
 const search = document.querySelector('#search');
 const table = document.querySelector('#table');
 const status = document.querySelector('#status');
-const selection = document.querySelector('#selection');
-const map = document.querySelector('#map');
-const reset = document.querySelector('#reset');
 const source = document.querySelector('#source');
+const { DashboardCanvasLayout, DashboardPrimitive } = createNativeDashboard(document);
+const mapCredit = document.createElement('a');
+mapCredit.href = '#source';
+mapCredit.textContent = 'Planning area source and licence';
+mapCredit.addEventListener('click', () => { areas.open = true; });
+const mapPanel = createMapPanel(document, {
+  title: 'Planning area boundaries', fitLabel: 'Fit all areas',
+  onFit: () => resetMap(), credit: mapCredit,
+});
+mapPanel.element.dataset.selectionTarget = 'planning.map';
+mapPanel.fit.disabled = true;
+mapPanel.status.textContent = 'Loading planning area boundaries…';
+const areas = DashboardPrimitive({
+  kind: 'disclosure', title: 'Planning areas', headingId: 'planning-areas',
+  ariaLabel: 'Planning areas', open: true, children: document.querySelector('#areas-content'),
+});
+const content = document.createDocumentFragment();
+content.append(areas, mapPanel.element);
+document.querySelector('#dashboard').replaceChildren(DashboardCanvasLayout({
+  ariaLabel: 'Singapore planning area directory',
+  title: DashboardPrimitive({ kind: 'heading', level: 1, children: 'Singapore planning areas' }),
+  description: DashboardPrimitive({ kind: 'text', children: 'Master Plan 2019 · Indicative boundaries' }),
+  children: DashboardPrimitive({ kind: 'container', columns: 2, children: content }),
+}));
+let resetMap;
 let loading = false;
 
 async function start() {
@@ -30,14 +54,15 @@ async function start() {
 
     function renderMap() {
       const name = rows.find(row => row.id === selectedRowId)?.cells[0];
-      selection.textContent = name ?? 'All areas';
-      reset.disabled = !selectedRowId;
-      map.replaceChildren(renderSvgView(document, {
+      const palette = readMapPalette(mapPanel.viewport);
+      mapPanel.status.textContent = name ?? 'All areas';
+      mapPanel.fit.disabled = !selectedRowId;
+      mapPanel.viewport.replaceChildren(renderSvgView(document, {
         label: name ? `Planning area boundary for ${name}` : 'Singapore planning area boundaries',
-        places: [], water: '#ecf7fa',
+        places: [], water: palette.water,
         layers: [
-          { polygons: allPolygons, fit: !selectedRowId, fill: '#e4eeea', stroke: '#587970', strokeWidth: .7 },
-          ...(selectedRowId ? [{ polygons: polygons.get(selectedRowId), fill: '#8ed9c3', stroke: '#07574f', strokeWidth: 2 }] : []),
+          { polygons: allPolygons, fit: !selectedRowId },
+          ...(selectedRowId ? [{ lines: polygons.get(selectedRowId).flat() }] : []),
         ],
       }));
     }
@@ -59,11 +84,11 @@ async function start() {
 
     const grid = mountDataView(table, tableState());
     search.addEventListener('input', () => grid.update(tableState()));
-    reset.addEventListener('click', () => {
+    resetMap = () => {
       selectedRowId = undefined;
       grid.update(tableState());
       renderMap();
-    });
+    };
     renderMap();
 
     function credit(text, url) {
@@ -84,6 +109,7 @@ async function start() {
   } catch (error) {
     loading = false;
     status.textContent = error.message;
+    mapPanel.status.textContent = 'Planning area map is unavailable.';
   }
 }
 
