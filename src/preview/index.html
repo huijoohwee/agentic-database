@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Singapore planning areas</title>
+  <link rel="stylesheet" href="/preview.css">
+</head>
+<body>
+  <main>
+    <h1>Singapore planning areas</h1>
+    <p id="edition">Master Plan 2019 · Indicative boundaries</p>
+    <div class="directory">
+      <details open id="areas">
+        <summary>Planning areas</summary>
+        <label for="search">Search by area or region</label>
+        <input type="search" id="search" autocomplete="off">
+        <p role="status" id="status">Loading planning areas…</p>
+        <div id="table" aria-label="Planning areas table"></div>
+        <p id="source" class="credit"></p>
+      </details>
+      <section aria-labelledby="selection">
+        <div class="map-head">
+          <h2 id="selection" aria-live="polite">All areas</h2>
+          <button id="reset" type="button" disabled>Reset map</button>
+        </div>
+        <div id="map"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/preview.mjs"></script>
+</body>
+</html>
