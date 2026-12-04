@@ -1,0 +1,6 @@
+node_modules/
+.local-plans/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal

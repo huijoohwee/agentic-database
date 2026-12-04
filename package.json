@@ -1,0 +1,22 @@
+{
+  "name": "agentic-database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "exports": "./src/index.mjs",
+  "scripts": {
+    "lane": "agentic-os start",
+    "land": "agentic-os land",
+    "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs"
+  },
+  "dependencies": {
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/5164e491949796c69602afd8c9ce92f3c35b5067"
+  },
+  "devDependencies": {
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/9e007502f2b1aef4d1ebe872a670d35ea355a26f"
+  }
+}
