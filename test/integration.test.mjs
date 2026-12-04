@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { openDatabase } from '../src/index.mjs';
+import { createProviderChecks, openDatabase } from '../src/index.mjs';
 
 test('two product identities share writable records through Base and a third can only read', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'agentic-database-integrated-'));
@@ -65,4 +65,31 @@ test('two product identities share writable records through Base and a third can
     contractVersion: 1, actorId: 'geo-curator', operation: 'record.list', payload: { baseId, tableId },
   });
   assert.equal(spoofed.error.code, 'INVALID_REQUEST');
+});
+
+test('provider checks use one native Gateway call and never switch providers', async () => {
+  assert.throws(() => createProviderChecks({}), /Gateway/u);
+  const projectRef = 'abcdefghijklmnopqrst';
+  const options = { signal: new AbortController().signal };
+  const requests = [];
+  const reply = { content: [{ type: 'text', text: 'fixture result' }] };
+  const unavailable = new Error('provider unavailable');
+  const checks = createProviderChecks({
+    async callTool(request, receivedOptions) {
+      requests.push({ request, receivedOptions });
+      if (request.tool === 'list_extensions') throw unavailable;
+      return reply;
+    },
+  });
+
+  assert.equal(await checks.whoami(options), reply);
+  assert.equal(await checks.listTables(projectRef, { schemas: ['public'] }, options), reply);
+  await assert.rejects(checks.listExtensions(projectRef, options), error => error === unavailable);
+  assert.equal(await checks.listMigrations(projectRef, options), reply);
+  assert.deepEqual(requests, [
+    { request: { tool: 'whoami' }, receivedOptions: options },
+    { request: { provider: 'supabase', projectRef, tool: 'list_tables', arguments: { schemas: ['public'] } }, receivedOptions: options },
+    { request: { provider: 'supabase', projectRef, tool: 'list_extensions' }, receivedOptions: options },
+    { request: { provider: 'supabase', projectRef, tool: 'list_migrations' }, receivedOptions: options },
+  ]);
 });
