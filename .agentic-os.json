@@ -1,0 +1,40 @@
+{
+  "schema": "agentic-os/repository-profile/v1",
+  "repository": "file:///Users/huijoohwee/Documents/GitHub/.workspace/local-git/agentic-database.git",
+  "canonical": {
+    "localRef": "refs/heads/main",
+    "remoteRef": "refs/remotes/origin/main"
+  },
+  "adapters": {
+    "repository": {
+      "id": "git",
+      "version": "1"
+    },
+    "provider": {
+      "id": "local",
+      "version": "1"
+    }
+  },
+  "requiredChecks": [
+    "check"
+  ],
+  "capabilities": [
+    "retain-all-cleanup"
+  ],
+  "authority": {
+    "runtime": "consumer",
+    "release": "consumer"
+  },
+  "cleanup": {
+    "localBranch": "retain",
+    "remoteBranch": "retain",
+    "remoteTrackingRef": "retain",
+    "unreachableObjects": "retain",
+    "worktreeProjection": "retain",
+    "worktreeRegistration": "retain"
+  },
+  "gates": [
+    "approve"
+  ],
+  "profileDigest": "78c19e81c98cd750abf93dccbb62a42fae100175685acfdb3ffd503b682954fa"
+}
