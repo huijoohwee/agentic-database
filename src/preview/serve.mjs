@@ -13,7 +13,7 @@ const gitDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--gi
 const ownerRoot = resolve(gitDir, '..', '..');
 const geo = process.env.AGENTIC_GEO_ROOT ?? join(ownerRoot, 'agentic-geo');
 const designRoot = process.env.AGENTIC_DESIGN_SYSTEM_ROOT ?? join(ownerRoot, 'agentic-design-system');
-const designRevision = '7939d738d45a873525a25e1ad679a78fb9ba3805';
+const designRevision = '054c6eeced28a145ff262f05e47af97c0657855d';
 const designFile = path => execFileSync('git', ['-C', designRoot, 'show', `${designRevision}:site/${path}`], {
   maxBuffer: 500_000,
 });
