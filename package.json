@@ -14,7 +14,7 @@
     "test:integration": "node --test test/integration.test.mjs"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/5164e491949796c69602afd8c9ce92f3c35b5067"
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5"
   },
   "devDependencies": {
     "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/9e007502f2b1aef4d1ebe872a670d35ea355a26f"
