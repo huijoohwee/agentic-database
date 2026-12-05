@@ -16,7 +16,8 @@
     "release:common": "agentic-os release-common",
     "sync:canonical": "agentic-os canonical-sync",
     "budgets:check": "node scripts/check-budgets.mjs",
-    "check": "node scripts/check-budgets.mjs && node --check src/index.mjs && node --test test/budgets.test.mjs test/sqlite.test.mjs",
+    "test:budgets": "node --test test/budgets.test.mjs",
+    "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
     "test:integration": "node --test test/integration.test.mjs"
   },
   "dependencies": {

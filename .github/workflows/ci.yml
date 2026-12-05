@@ -25,4 +25,4 @@ jobs:
         with:
           node-version: '22.22.0'
       - run: npm ci --omit=peer --ignore-scripts --no-audit --no-fund
-      - run: npm run check && npm run test:integration && npm --prefix node_modules/agentic-os run evals
+      - run: npm run check && npm run budgets:check && npm run test:budgets && npm run test:integration && npm --prefix node_modules/agentic-os run evals
