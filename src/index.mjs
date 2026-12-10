@@ -51,24 +51,3 @@ export function openDatabase({ filename, authorize, limits } = {}) {
     throw error;
   }
 }
-
-export function createProviderChecks(gateway) {
-  if (typeof gateway?.callTool !== 'function') {
-    throw new TypeError('Supply a bound Agentic Gateway client');
-  }
-
-  return Object.freeze({
-    whoami(options) {
-      return gateway.callTool({ tool: 'whoami' }, options);
-    },
-    listTables(projectRef, args = {}, options) {
-      return gateway.callTool({ provider: 'supabase', projectRef, tool: 'list_tables', arguments: args }, options);
-    },
-    listExtensions(projectRef, options) {
-      return gateway.callTool({ provider: 'supabase', projectRef, tool: 'list_extensions' }, options);
-    },
-    listMigrations(projectRef, options) {
-      return gateway.callTool({ provider: 'supabase', projectRef, tool: 'list_migrations' }, options);
-    },
-  });
-}

@@ -28,19 +28,9 @@ The host derives `authenticatedPrincipal` from its own verified identity binding
 
 The Singapore planning-area GeoJSON and licence stay under their Geo source owner. If a shared writable POI dataset is approved, link its records to planning areas by Geo feature ID. Listing publication, private notes and product-specific permissions belong to those product owners.
 
-## Check providers through Agentic Gateway
+## Use as a local catalog store
 
-For hosted diagnostics, install `agentic-gateway` at exact Git revision `044452dd82379d8ac97a7dc471162775f200fd9e` in the credential-owning host. Use its `createHostedMcpGateway` factory with that host's account, project and reservation callbacks. Pass the resulting client to the database package independently of SQLite.
-
-```js
-import { createProviderChecks } from 'agentic-database';
-
-const checks = createProviderChecks(boundGateway);
-const identity = await checks.whoami();
-const tables = await checks.listTables(projectRef, { schemas: ['public'] });
-```
-
-`whoami()` uses Gateway's Cloudflare default. Every Supabase metadata call takes the exact project reference. `listTables`, `listExtensions` and `listMigrations` go only through Gateway's project-scoped read-only route. Each check returns the native result or failure from a single call. Fresh, verified, one-call $0 reservations are required for hosted checks. The host keeps provider credentials and grant evidence private. Local record operations continue independently through Agentic Base and SQLite.
+Static JSON remains the simplest published snapshot. A trusted product host that needs structured edits or shared local reads can map catalog rows to an Agentic Base table and use the authenticated database.execute contract above. Keep the SQLite file private to that host; do not place it in browser assets. Every write uses the returned revision, and a conflict requires a reload before retrying.
 
 ## Verification and recovery
 
