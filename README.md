@@ -42,3 +42,13 @@ Schema version 1 is initialized in one SQLite transaction. Unrelated files and u
 
 With the pinned Base dependency installed in this checkout and the `agentic-geo` clone beside the database repository, run `npm --prefix src/preview run dev`. Open the loopback URL it prints. The preview verifies the pinned Geo pack, shows the shared Base table and fits the Geo map to the selected area. After the table first opens, the browser saves the assets for offline reload. Set `AGENTIC_GEO_ROOT` to select another checkout containing the same Geo commit.
 The browser preview uses the same `agentic-design-system` dashboard, map panel, and theme revision as MSME Launch. Keep a sibling Design System checkout containing that revision, or set `AGENTIC_DESIGN_SYSTEM_ROOT` to its path.
+
+## END ADLC
+
+From the canonical checkout, close one admitted lane with the repository's single END command:
+
+```sh
+npm run end -- --ref=<lane> --stopped
+```
+
+END verifies the exact lane and its required local approval/check records, then follows the existing merge, canonical sync, and retained-workspace closeout flow. Deployment remains separate.
