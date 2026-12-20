@@ -32,6 +32,24 @@ The Singapore planning-area GeoJSON and licence stay under their Geo source owne
 
 Static JSON remains the simplest published snapshot. A trusted product host that needs structured edits or shared local reads can map catalog rows to an Agentic Base table and use the authenticated database.execute contract above. Keep the SQLite file private to that host; do not place it in browser assets. Every write uses the returned revision, and a conflict requires a reload before retrying.
 
+### Import a reviewed directory
+
+Run `npm run import:directory -- export.geojson <reviewed-output-sha256> /private/new.sqlite` from the trusted local host. Use the digest from the producer's review receipt. The input is a UTF-8 GeoJSON FeatureCollection under 500,000 bytes with attribution (`source`, `licence`, `asOf`, `accessedOn`, optional `sourceUrl`, `licenceUrl`, `inputSha256`, `areaCredit` and `areaLicenceUrl`). Each point needs a unique string ID and text properties `name`, `category`, `area`, `areaId` and `summary`. Keep the export and destination in a private directory on local disk.
+
+A point may include `properties.units`, an array of individual sites. Each needs a unique `id`, a `parentId` equal to the containing point ID, a `name` and a `unit` unique at that point. Include a separate `attribution.units` object with source, licence, dates, both URLs and the reviewed input SHA-256. The importer creates the venues first. It then stores each site in `places` / `units` with its own provenance and one required Base `recordLink` in `parent`. Read the sole ID in `values.parent` to open the venue in `directory`. An incoming link blocks deletion of its venue. A missing or mismatched parent, repeated ID, duplicate unit or missing source fails the entire import.
+
+The command stages a new Base, checks each table's row count and revision, closes SQLite and links the completed file without replacing an existing destination. Venue rows retain their source, licence, dates, coordinates, area reference and dataset digest. The receipt reports the venue count and, when present, the unit table and unit count. The producer owns data rights and field review. The import grants no publication rights. Open the result with a host policy and query `places` / `directory` using `record.list`. Follow `nextOffset` for additional pages.
+
+### Optional transit links
+
+The same input can carry `attribution.transit`, a `transit` member containing stops and ordered routes,
+and a nullable `properties.access` for each venue. The importer creates a referenced `stops` table
+and a `connections` table with a pair of links per route segment. Read by pattern and sequence.
+Model segments allow both directions. Schedule segments retain the supplied direction and contain no departures.
+From `units.parent`, follow `directory.station` for the nearest stop and `walkMeters` for the direct
+distance. Unlinked venues remain in the directory. The importer checks the source digest format, IDs,
+references, bounds and row limits. The reviewed producer owns matching and travel-time calculations.
+
 ## Verification and recovery
 
 Run `npm run check` for offline storage checks and `npm run test:integration` for shared writes and a read-only consumer through the exact Base pin. Tests use temporary files and sample data.
