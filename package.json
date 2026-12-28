@@ -6,7 +6,12 @@
   "engines": {
     "node": ">=22.22.0"
   },
-  "exports": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./private-folder": "./src/private-folder.mjs",
+    "./revision-file": "./src/revision-file.mjs",
+    "./message-store": "./src/message-store.mjs"
+  },
   "scripts": {
     "setup": "agentic-os setup",
     "doctor": "agentic-os doctor",
@@ -20,12 +25,13 @@
     "test:budgets": "node --test test/budgets.test.mjs",
     "import:directory": "node scripts/import-directory.mjs",
     "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
-    "test:integration": "node --test test/integration.test.mjs test/import-directory.test.mjs"
+    "test:integration": "node --test test/integration.test.mjs test/import-directory.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs"
   },
   "dependencies": {
     "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5"
   },
   "devDependencies": {
+    "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/19dd6852c8728420d202faae1cc636360e75b3d4",
     "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/a48fdadae946041e52c8b79329814ade083c4af2"
   }
 }

@@ -184,7 +184,7 @@ The intended exchange is a reusable local record contract for host engineers and
 
 ### Reuse Outcome
 
-Reuse is direct: `src/index.mjs` calls the pinned Base engine and adapts its load/commit operations to `src/sqlite.mjs`. Do not create another record engine, query API, schema registry or local store. No second consumer or measured duplicate behavior was established, so extraction savings and integration-time reduction remain unknown.
+Reuse is direct: `src/index.mjs` calls the pinned Base engine and adapts its load/commit operations to `src/sqlite.mjs`. Do not create another record engine, query API or schema registry. [ADR-002](#adr-002-own-the-private-local-files-that-products-share) admits three private-file helpers that do none of these. No second consumer or measured duplicate behavior was established, so extraction savings and integration-time reduction remain unknown.
 
 ### Open Questions
 
@@ -295,6 +295,7 @@ Not applicable. No model, agent executor, token-bearing route, dispatcher or loo
 | Database API (`src/index.mjs`) | `openDatabase({ filename, authorize, limits })`; exposes `contractVersion`, `limits`, `execute(principalId, request)` and `close` | Agentic Database | Integration VCC-01–03 passed at `1f01f6d`; VCC-05 human TTV remains open |
 | Agentic Base engine | Applies existing request, schema, filter, revision and authorization behavior | `@agentic-base/views-react@3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5` | Integration VCC-01–03 passed against exact lock pin |
 | SQLite adapter (`src/sqlite.mjs`) | Initializes schema v1 and persists one snapshot per Base dataset with revision checks | Agentic Database; Node `node:sqlite` | VCC-02–04 passed; tests used temporary files |
+| Private files (`src/private-folder.mjs`, `src/revision-file.mjs`, `src/message-store.mjs`) | Private folder, one revisioned JSON document, and the Agentic Gateway message-channel store. Node only; no Base engine | Agentic Database; Gateway owns the message contract | `npm run test:integration`, including the Gateway's own test store at its pin |
 | Browser preview (`src/preview/*`) | Renders a separate planning-area preview | Preview owner and sibling Geo/Design System sources | Not the database API, editor or mobile database surface |
 
 New database files request mode `0600`; the host must still protect the containing directory and review permissions on pre-existing files. SQLite uses `BEGIN IMMEDIATE` and a 250 ms busy timeout. The timeout is not a latency or concurrency SLO.
@@ -456,6 +457,14 @@ All values are estimates or bounds, not invoices. No monthly TCO or savings clai
 - **Negative:** single-host only; manual backup; no built-in identity; no schema migration; app and host remain responsible for user experience.
 - **Neutral:** the Base package has an MIT license at the locked revision, but the target repository's own license is unresolved; public/FOSS distribution cannot be claimed.
 - **Recovery:** stop clients, close connections, cold-copy, open at a new path and verify expected revisions/records before switching. Revisit only when a named consumer demonstrates cross-device need and an acceptable zero-cost architecture.
+
+## ADR-002: Own the Private Local Files That Products Share
+
+**Status:** Accepted by the product owner, 2026-12-28.
+**Context:** MSME Launch keeps chat records and one acquisition deal on the user's computer. The code had no product meaning, and this repository already owns local persistence. The owner asked for one reusable home.
+**Decision:** Hold the private folder, the revisioned JSON file and the message-channel SQLite store here as separate files with no runtime dependency. Move the store unchanged, so existing files keep their format and identity. Products keep record meaning, retention and wording. Agentic Gateway keeps the message contract.
+**Alternatives:** Agentic Data holds reviewed datasets and excludes private notes. Putting these records in Base snapshots would rewrite a whole snapshot for each message and cannot hold one process's lock. Agentic Graph's Source Files store lives in the browser, which a local server cannot read.
+**Consequences:** One consumer exists today, so reuse savings stay unmeasured. A format change here needs a migration for files already on users' computers.
 
 ## MVP: Shared Local Base Records
 

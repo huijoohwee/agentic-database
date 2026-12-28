@@ -50,6 +50,18 @@ From `units.parent`, follow `directory.station` for the nearest stop and `walkMe
 distance. Unlinked venues remain in the directory. The importer checks the source digest format, IDs,
 references, bounds and row limits. The reviewed producer owns matching and travel-time calculations.
 
+## Keep private records on this computer
+
+Three files help a local product keep records that belong to one person. Each uses only Node and can be used alone. Shared tables, queries and access policy stay with `openDatabase`.
+
+| Import | Use |
+|---|---|
+| `agentic-database/private-folder` | `openPrivateFolders('my-product', ['notes'])` creates `~/.agentic/private/my-product/notes`, readable only by this user account. `isLinkedWorktree(checkout)` lets a host keep unfinished code away from real records. |
+| `agentic-database/revision-file` | `openRevisionFile(path, { start, parse })` keeps one JSON document, its current revision and up to twenty earlier ones. A write names the revision it changed and is refused if another window saved first. |
+| `agentic-database/message-store` | `openMessageStore(path)` keeps the Agentic Gateway message channel's turns, conversations and curator queue in one SQLite file. One process can open it at a time. Deleted text is overwritten in the file. |
+
+The product owns what its records mean, how long they stay and the words people see. Errors carry a `code`. A damaged or foreign file is refused and left as it was. Files are not encrypted, and backups copy them.
+
 ## Verification and recovery
 
 Run `npm run check` for offline storage checks and `npm run test:integration` for shared writes and a read-only consumer through the exact Base pin. Tests use temporary files and sample data.
