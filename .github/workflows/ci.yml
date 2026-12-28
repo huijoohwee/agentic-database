@@ -24,5 +24,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
+      - name: Enforce shared owner reuse
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@f9f140905ba6a5ed306d513ba5c83c2e74fa914e
+        with:
+          baseline: 80fe3b98c06853f9718b93a3b155b4db84efa769
       - run: npm ci --omit=peer --ignore-scripts --no-audit --no-fund
       - run: npm run check && npm run budgets:check && npm run test:budgets && npm run test:integration && npm --prefix node_modules/agentic-os run evals
