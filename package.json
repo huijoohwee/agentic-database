@@ -26,13 +26,14 @@
     "test:budgets": "node --test test/budgets.test.mjs",
     "import:directory": "node scripts/import-directory.mjs",
     "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
-    "test:integration": "node --test test/integration.test.mjs test/import-directory.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs"
+    "test:integration": "node --test test/integration.test.mjs test/import-directory.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs",
+    "precheck": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
   "dependencies": {
     "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5"
   },
   "devDependencies": {
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/19dd6852c8728420d202faae1cc636360e75b3d4",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/aca315522725d1cc73a715b578c43c6b4e3d4680"
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/e06e4676f260e3a0e61554593511e3857106b6c9"
   }
 }
