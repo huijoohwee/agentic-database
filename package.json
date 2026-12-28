@@ -33,6 +33,6 @@
   },
   "devDependencies": {
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/19dd6852c8728420d202faae1cc636360e75b3d4",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/f9f140905ba6a5ed306d513ba5c83c2e74fa914e"
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/aca315522725d1cc73a715b578c43c6b4e3d4680"
   }
 }
