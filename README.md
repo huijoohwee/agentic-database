@@ -85,4 +85,4 @@ From the canonical checkout, close one admitted lane with the repository's singl
 npm run end -- --ref=<lane> --stopped
 ```
 
-END verifies the exact lane and its required local approval/check records, then follows the existing merge, canonical sync, and retained-workspace closeout flow. Deployment remains separate.
+END verifies the exact lane, its GitHub pull request and the required `check`, then follows the existing merge, canonical sync, and retained-workspace closeout flow. Deployment remains separate.
