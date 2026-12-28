@@ -30,6 +30,8 @@ One product record joins the PRD, TAD, ADR, MVP and GTM roles at `agentic-databa
 
 ## Scope and Status
 
+**Licence and publication, 28 December 2026:** the product owner added the MIT `LICENSE` and approved a public GitHub repository. Statements below that call this repository's licence missing or unresolved describe revision `1f01f6d`.
+
 **0 — opportunity and uncertainty:** the inspected source already provides a single-host local SQLite adapter over Agentic Base. Whether host integrators have frequent, costly persistence work or will pay for this capability is unvalidated. No market size, customer count, savings, revenue or repeat use is asserted.
 
 **1 — target outcome:** a Node host engineer can persist one Agentic Base dataset for two trusted clients on the same host, observe a stale-write conflict without losing the winner, and complete the first successful read within three manual steps and ten minutes from a clean Node 22.22+ environment. These are proposed acceptance bounds, not observed results.
@@ -57,7 +59,7 @@ All target claims below were inspected at `agentic-database` revision `1f01f6d02
 | Intended host setup and recovery | `README.md` | Private local file, same-host clients, Base contract, stop/close/copy/reopen backup steps | Temporary-file copy/reopen check passed; operator recovery walkthrough remains unrun |
 | Package and dependency boundary | `package.json`, `package-lock.json` | Private Node package; Node `>=22.22.0`; Base pin `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`; dev-only Agentic OS pin `9e007502f2b1aef4d1ebe872a670d35ea355a26f` | `npm ci --omit=peer` passed on Node 22.22.3 in a clean source archive; offline installation remains untested |
 | Base license | `@agentic-base/views-react` at `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`: `LICENSE` | The pinned Base source includes an MIT license | Does not license this repository |
-| Product license | Target `package.json` and tracked paths | `private: true`; no tracked `LICENSE`, `COPYING` or package license declaration was found | Public redistribution/FOSS status is unverified and blocked pending owner decision |
+| Product license | `LICENSE` and `package.json`, added after the grounded revision | MIT. `private: true` stays, so the package cannot be published to npm by accident | Dependencies at their pins: Agentic Base MIT, Agentic Gateway MIT, Agentic OS MIT |
 | Preview boundary | `src/preview/*`, `README.md` | Separate browser preview uses sibling Geo and Design System checkouts | It is not the database API, a write UI, or evidence of mobile/offline database access |
 
 The PASS results below are bound to the source revision above. No browser session, deployment, payment flow or customer experiment was run.
@@ -189,7 +191,7 @@ Reuse is direct: `src/index.mjs` calls the pinned Base engine and adapts its loa
 ### Open Questions
 
 1. Which host team has a recent, reproducible persistence or conflict-handling workaround, and what time or failure rate does it measure?
-2. Will the target owner add an explicit FOSS license for this repository and verify the complete dependency license set before redistribution?
+2. Answered on 28 December 2026: MIT.
 3. Does a named consumer need CSV bulk editing in Agentic Sheets, and will Agentic Base own an all-row validation, revision-fenced atomic operation before a Database adapter is proposed?
 4. What are representative record counts, write concurrency, p95 operation time, disk growth and backup duration? None has a target or measurement here.
 5. Which jurisdiction, retention policy and incident owner apply to a real dataset? The library does not determine them.
