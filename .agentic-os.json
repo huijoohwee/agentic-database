@@ -20,7 +20,7 @@
   ],
   "capabilities": [
     "protected-integration:pull-request",
-    "retain-all-cleanup"
+    "remove-clean-worktree-cleanup-opt-in"
   ],
   "authority": {
     "runtime": "consumer",
@@ -31,8 +31,8 @@
     "remoteBranch": "retain",
     "remoteTrackingRef": "retain",
     "unreachableObjects": "retain",
-    "worktreeProjection": "retain",
-    "worktreeRegistration": "retain"
+    "worktreeProjection": "remove-clean",
+    "worktreeRegistration": "remove-clean"
   },
-  "profileDigest": "287a957f25b82b04d7b6da0876072a883fa9ff9c2de9e8ec56d765bc1d66a814"
+  "profileDigest": "251d31bfae4ab267cf741112ca2b8becb31f4a3f819fc1dc6cf31930454e7c6d"
 }
