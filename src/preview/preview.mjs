@@ -44,7 +44,7 @@ async function start() {
       import('/base-table.js'), import('/svg-view.mjs'), fetch('/areas.json'),
     ]);
     if (!response.ok) throw new Error('Planning areas are unavailable');
-    const { features, attribution, sourceUrl, license, licenseUrl } = await response.json();
+    const { features, credit: notice, sourceUrl, licence, licenceUrl } = await response.json();
     const rows = features.map(({ id, properties }) => ({ id, cells: [properties.name, properties.region] }))
       .sort((left, right) => left.cells[0].localeCompare(right.cells[0], 'en-SG'));
     const polygons = new Map(features.map(({ id, geometry }) => [id, svgGeometry(geometry).polygons]));
@@ -97,7 +97,7 @@ async function start() {
       anchor.textContent = text;
       return anchor;
     }
-    source.append(attribution + ' ', credit('Source dataset', sourceUrl), ' · ', credit(license, licenseUrl));
+    source.append(notice + ' ', credit('Source dataset', sourceUrl), ' · ', credit(licence, licenceUrl));
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {
         const notice = document.createElement('p');

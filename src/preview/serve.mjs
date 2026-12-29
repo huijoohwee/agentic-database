@@ -17,15 +17,14 @@ const designRevision = '054c6eeced28a145ff262f05e47af97c0657855d';
 const designFile = path => execFileSync('git', ['-C', designRoot, 'show', `${designRevision}:site/${path}`], {
   maxBuffer: 500_000,
 });
-const geoRevision = '3a536741c94e302019a1b46a502d0247354b74ec';
+const geoRevision = '1884123a570afff42ef9cc6de9c13c2c8707f869';
 const geoFile = path => execFileSync('git', ['-C', geo, 'show', `${geoRevision}:${path}`], { maxBuffer: 500_000 });
-const pack = 'data/sg/planning-areas';
-const manifest = JSON.parse(geoFile(pack + '/manifest.json'));
-const data = geoFile(pack + '/planning-areas.geojson');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-if (data.length !== manifest.artifact.bytes || hash(data) !== manifest.artifact.sha256) {
-  throw new Error('Planning area checksum mismatch');
-}
+// Geo's check is one file without imports, so it runs straight from the pinned commit.
+const { readDatasetManifest, verifyDatasetFile } = await import(
+  'data:text/javascript;base64,' + geoFile('src/dataset-manifest.mjs').toString('base64'));
+const { credit, files: [areas] } = readDatasetManifest(JSON.parse(geoFile('data/manifests/sg-planning-areas.json')));
+const data = await verifyDatasetFile(areas, geoFile(areas.path));
 
 const baseFile = path => readFileSync(join(basePackage, 'packages/views-react', path));
 const staticFile = path => readFileSync(new URL(path, import.meta.url));
@@ -39,8 +38,8 @@ const assets = new Map([
   ['/svg-view.mjs', [js, geoFile('src/svg-view.mjs')]],
   ['/core.mjs', [js, geoFile('src/core.mjs')]],
   ['/areas.json', ['application/json', Buffer.from(JSON.stringify({
-    features: JSON.parse(data).features, attribution: manifest.attribution,
-    sourceUrl: manifest.sourceUrl, license: manifest.license, licenseUrl: manifest.licenseUrl,
+    features: JSON.parse(data).features, credit: credit.credit,
+    sourceUrl: credit.sourceUrl, licence: credit.licence, licenceUrl: credit.licenceUrl,
   }))]],
 ]);
 const designAssets = {
