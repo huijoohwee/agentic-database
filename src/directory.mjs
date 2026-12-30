@@ -130,6 +130,23 @@ function records(bytes, datasetSha256) {
   return { rows, units, stops, edges };
 }
 
+// Every row repeats its attribution, so a batch can reach Base's request size before its row count.
+const requestOverhead = 1_024;
+function* batches(records, { maxBatchChanges, maxOperationBytes }) {
+  let batch = [], bytes = requestOverhead;
+  for (const record of records) {
+    const change = { operation: 'create', ...record }, size = Buffer.byteLength(JSON.stringify(change)) + 1;
+    if (batch.length === maxBatchChanges || (batch.length && bytes + size > maxOperationBytes)) {
+      yield batch;
+      batch = [];
+      bytes = requestOverhead;
+    }
+    batch.push(change);
+    bytes += size;
+  }
+  if (batch.length) yield batch;
+}
+
 // Local operator only. Never open an existing target or expose a partially written database.
 export async function importDirectory(bytes, expectedSha256, filename) {
   if (!isAbsolute(filename)) throw Error('Use an absolute private destination');
@@ -140,7 +157,7 @@ export async function importDirectory(bytes, expectedSha256, filename) {
     const actor = 'directory-import';
     const db = openDatabase({ filename: staged, authorize: request =>
       request.actorId === actor && request.baseId === baseId &&
-      (['base.create', 'table.create', 'record.create', 'record.list'].includes(request.operation) ||
+      (['base.create', 'table.create', 'record.batch', 'record.create', 'record.list'].includes(request.operation) ||
        (request.operation === 'record.get' && [tableId, 'stops'].includes(request.tableId))) });
     const execute = async (operation, payload) => {
       const result = await db.execute(actor, { contractVersion: db.contractVersion, operation, payload });
@@ -155,8 +172,8 @@ export async function importDirectory(bytes, expectedSha256, filename) {
       async function populate(id, name, columns, records) {
         const table = await execute('table.create', { baseId, id, name, expectedRevision: revision, fields: columns });
         revision = table.revision;
-        for (const row of records) {
-          const saved = await execute('record.create', { baseId, tableId: id, expectedRevision: revision, ...row });
+        for (const changes of batches(records, db.limits)) {
+          const saved = await execute('record.batch', { baseId, tableId: id, expectedRevision: revision, changes });
           revision = saved.revision;
         }
         const check = await execute('record.list', { baseId, tableId: id, limit: 1 });
