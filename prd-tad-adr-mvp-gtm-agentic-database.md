@@ -57,7 +57,7 @@ All target claims below were inspected at `agentic-database` revision `2e3e09ae0
 | Host-facing API and actor separation | `src/index.mjs`: `openDatabase`, `execute` | Requires an `authorize` callback; passes the host-supplied principal separately; rejects request-body `actorId` | `test/integration.test.mjs` passes at `2e3e09a` |
 | Persistent storage and conflict behavior | `src/sqlite.mjs`: `openSqliteStore`, `transaction`, `commit` | Absolute path, schema/app IDs, transaction, expected-revision comparison, stale commit conflict | `test/sqlite.test.mjs` passes at `2e3e09a` |
 | Intended host setup and recovery | `README.md` | Private local file, same-host clients, Base contract, stop/close/copy/reopen backup steps | Temporary-file copy/reopen check passed; operator recovery walkthrough remains unrun |
-| Package and dependency boundary | `package.json`, `package-lock.json` | Private Node package; Node `>=22.22.0`; Base pin `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`; dev-only pin for Agentic Gateway `19dd6852c8728420d202faae1cc636360e75b3d4`; dev-only Agentic OS pin, one exact commit named in both `package.json` and `.github/workflows/ci.yml` | `npm ci --omit=peer` passes in the hosted check and in a clean clone; offline installation remains untested |
+| Package and dependency boundary | `package.json`, `package-lock.json` | Private Node package; Node `>=22.22.0`; Base pin `2f123800661a9cf13c5c70339af0602a2eda0df8`; dev-only pin for Agentic Gateway `19dd6852c8728420d202faae1cc636360e75b3d4`; dev-only Agentic OS pin, one exact commit named in both `package.json` and `.github/workflows/ci.yml` | `npm ci --omit=peer` passes in the hosted check and in a clean clone; offline installation remains untested |
 | Licenses | `LICENSE` and `package.json`; the `LICENSE` of each pinned dependency | MIT. `private: true` stays, so the package cannot be published to npm by accident | Dependencies at their pins: Agentic Base MIT, Agentic Gateway MIT, Agentic OS MIT |
 | Preview boundary | `src/preview/*`, `README.md` | Separate browser preview uses sibling Geo and Design System checkouts | It is not the database API, a write UI, or evidence of mobile/offline database access |
 
@@ -145,7 +145,7 @@ The listed Must behaviors already exist in source; this document proposes eviden
 |---|---|---|
 | Must | Preserve host-supplied identity, Base operations, local persistence, revision conflict and unknown-schema refusal | Unscored: buyer impact/reach and measured cost are unknown. These behaviors define the existing narrow product contract; validate before expanding it. |
 | Should | Measure human TTV and rehearse operator recovery in a clean environment | Local implementation checks pass; human setup time, operator recovery and buyer value remain unmeasured. This is evidence work, not permission for new runtime modules. |
-| Could | Revision-bound CSV editing through Agentic Sheets | Future only: require named consumer pain, a Base-owned atomic batch contract and a Database pin that supports it; no bridge exists today. |
+| Could | Revision-bound CSV editing through Agentic Sheets | Future only: require named consumer pain. The Base-owned atomic batch and a Database pin that supports it now exist; no bridge exists today. |
 | Won't in this increment | Hosted database, distributed SQLite, multi-device synchronization, built-in identity provider, direct browser file access, payment collection, paid plans/add-ons/overages, or product-owned AI calls | Outside the single-host source contract and free-spend boundary. Reopen through a successor ADR only on new evidence. |
 
 ### Pain-Point-to-Feature Mapping
@@ -175,7 +175,7 @@ One Node host uses one private local SQLite file through the existing Agentic Ba
 ### Dependencies
 
 - Node.js `>=22.22.0` and its `node:sqlite` API.
-- `@agentic-base/views-react` pinned to `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`; Base owns its operation and revision semantics.
+- `@agentic-base/views-react` pinned to `2f123800661a9cf13c5c70339af0602a2eda0df8`; Base owns its operation and revision semantics.
 - A consuming host that verifies the principal, supplies the authorization callback and keeps the database file private.
 - No runtime network provider or model is required by the inspected library path. The MIT license permits distribution of the source.
 
@@ -191,7 +191,7 @@ Reuse is direct: `src/index.mjs` calls the pinned Base engine and adapts its loa
 
 1. Which host team has a recent, reproducible persistence or conflict-handling workaround, and what time or failure rate does it measure?
 2. Answered on 28 December 2026: MIT.
-3. Does a named consumer need CSV bulk editing in Agentic Sheets, and will Agentic Base own an all-row validation, revision-fenced atomic operation before a Database adapter is proposed?
+3. Does a named consumer need CSV bulk editing in Agentic Sheets, now that Agentic Base owns an all-row validated, revision-fenced atomic operation?
 4. What are representative record counts, write concurrency, p95 operation time, disk growth and backup duration? None has a target or measurement here.
 5. Which jurisdiction, retention policy and incident owner apply to a real dataset? The library does not determine them.
 
@@ -294,7 +294,7 @@ Not applicable. No model, agent executor, token-bearing route, dispatcher or loo
 |---|---|---|---|
 | Consuming host | Verifies principal, supplies `authorize`, owns network/API exposure and file placement | Product consumer | Outside repo; no host is known to use `openDatabase` yet |
 | Database API (`src/index.mjs`) | `openDatabase({ filename, authorize, limits })`; exposes `contractVersion`, `limits`, `execute(principalId, request)` and `close` | Agentic Database | Integration VCC-01–03 pass at `2e3e09a`; VCC-05 human TTV remains open |
-| Agentic Base engine | Applies existing request, schema, filter, revision and authorization behavior | `@agentic-base/views-react@3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5` | Integration VCC-01–03 passed against exact lock pin |
+| Agentic Base engine | Applies existing request, schema, filter, revision and authorization behavior | `@agentic-base/views-react@2f123800661a9cf13c5c70339af0602a2eda0df8` | Integration VCC-01–03 passed against exact lock pin |
 | SQLite adapter (`src/sqlite.mjs`) | Initializes schema v1 and persists one snapshot per Base dataset with revision checks | Agentic Database; Node `node:sqlite` | VCC-02–04 passed; tests used temporary files |
 | Private files (`src/private-folder.mjs`, `src/revision-file.mjs`, `src/message-store.mjs`) | Private folder, one revisioned JSON document, and the Agentic Gateway message-channel store. Node only; no Base engine | Agentic Database; Gateway owns the message contract | `npm run test:integration`, including the Gateway's own test store at its pin. MSME Launch uses all three at `61ebd1d` |
 | Directory import (`src/directory.mjs`, `scripts/import-directory.mjs`) | Turns one reviewed GeoJSON export, matched to its SHA-256, into a new Base file with optional units and transit links. Never replaces an existing file | Agentic Database; the producing host owns data rights and review | Five tests in `test/import-directory.test.mjs` pass at `2e3e09a`, on fictional data |
@@ -318,7 +318,7 @@ New database files request mode `0600`; the host must still protect the containi
 | Product owner / buyer candidate | No validated offer, payer or budget | Product function; P-01 only | No collection route | Buyer and WTP unknown | No spend; no payment mechanism |
 | Dataset operator | Local file and revision control; no SLA | Consuming host | Host-owned policy and backup | Temporary-file copy/reopen test passed; operator recovery walkthrough not run | Private directory, close before copy, verify before switch |
 | Record end user | Product-specific record access | Consuming product | No direct library route | No product UI in this repo | Host defines retention and access |
-| Record engine | Base semantics reused | Agentic Base pin `3fbde9c...` | In-process load/commit adapter | Pin and MIT `LICENSE` inspected at exact commit | No new provider; both repositories are MIT |
+| Record engine | Base semantics reused | Agentic Base pin `2f12380...` | In-process load/commit adapter | Pin and MIT `LICENSE` inspected at exact commit | No new provider; both repositories are MIT |
 | Agent | Not applicable; no agent executor or tool route | None | None | No agent runtime evidence | Product model-token target `$0` |
 | Runtime provider | None required by inspected product path | No external runtime provider | No provider route | No provider effect or receipt | Unknown provider not admitted |
 | Assurance owner | Review identity, integrity and recovery evidence | Engineering function | VCC checks and independent review | VCC-01–04 passed locally; independent security review not run | No independent assurance receipt yet |
@@ -335,7 +335,7 @@ Agentic Sheets is the proposed CSV editing surface; Agentic Base owns record sch
 
 | Capability / pain-VCC | Source export / revision / consumers | Decision / smallest delta | Runtime boundary | Check / result |
 |---|---|---|---|---|
-| Base record and revision semantics / VCC-02, VCC-03 | Database runtime pin `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`; Base owner source `7a54ded04623886965d23806dfbe004c78456b04` | Reuse current single-record operations; neither revision provides an atomic bulk operation | In-process Node; local SQLite; not browser or edge | `npm run test:integration` at `2e3e09a`; PASS, 22/22 |
+| Base record and revision semantics / VCC-02, VCC-03 | Database runtime pin and Base owner source `2f123800661a9cf13c5c70339af0602a2eda0df8` | Reuse current single-record operations and the atomic `record.batch` | In-process Node; local SQLite; not browser or edge | `npm run test:integration` on this pin; PASS, 26/26 |
 | Future CSV editing surface | Agentic Sheets `63307eb7bf170b7dc0a4debb61ae90ac5`; current workbook CSV exchange and IndexedDB only | Proposed UI/draft surface; no Base-backed bridge or new module exists | Future host-mediated Database `execute` → Base atomic batch → SQLite | Not implemented; no VCC or result |
 
 The Node module exports are application APIs, not agent routes. No `/` command, `#` semantic tag, `@` binding, MCP tool, WebMCP endpoint, tool identity or Invocation Register entry is implemented. Any future route belongs to the host that exposes it, must be registered exactly once, carry typed inputs and trust boundaries, and keep discovery/read cost at `$0`. Do not infer cross-device or offline browser access from the local file API.
@@ -396,7 +396,7 @@ The topology diagram above is Mermaid `flowchart TB`, source-only, version `0.1.
 | Capability | Single owner | Component origin / decision | Exact owning artifact or revision |
 |---|---|---|---|
 | Host identity, authorization policy and route exposure | Consuming host operator | Reuse the host's existing identity and policy; build no product identity component | Consumer-owned host contract; no consumer revision supplied |
-| Base request, schema, query and revision semantics | Agentic Base owner | Reuse pinned single-record operations; a future CSV import requires a Base-owned atomic batch operation and a refreshed Database pin | Database pin `3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5`; Base owner source `7a54ded04623886965d23806dfbe004c78456b04` |
+| Base request, schema, query and revision semantics | Agentic Base owner | Reuse pinned single-record and atomic batch operations; a future CSV import can use the batch once a consumer needs it | Database pin and Base owner source `2f123800661a9cf13c5c70339af0602a2eda0df8` |
 | Future CSV editing UI and draft | Agentic Sheets owner | Proposed reuse of Sheets as an editor only; current CSV exchange and workbook IndexedDB are separate from Base records | Agentic Sheets source `63307eb7bf170b7dc0a4debb61ae90ac5` |
 | Node API and identity separation | Agentic Database engineering | Reuse current API; no new runtime component in this document | `src/index.mjs` at `2e3e09ae0ae051a88f3da762d880df89e7852f92` |
 | SQLite persistence and format checks | Agentic Database engineering | Reuse current adapter; do not add a second store | `src/sqlite.mjs` at `2e3e09ae0ae051a88f3da762d880df89e7852f92` |
@@ -494,7 +494,7 @@ All values are estimates or bounds, not invoices. No monthly TCO or savings clai
 | 0. Validate the host pain; estimate TTV | P-01 unvalidated; WTP rank unknown; near-built learning hypothesis only; TTV estimate is 3 steps / 10 minutes, unmeasured | Reuse current package; no code delta; Product function | License settled 28 December 2026. Collect recent workaround evidence; exit when one segment and job are named with evidence | 60 active minutes; 1 interview note; 0 new modules; 0 product model tokens; no token usage receipt for authoring; 0 paid effects | Stop build if no recurring pain; preserve current source and return to static JSON when read-only suffices |
 | 1. Earn local MVP evidence | Pain evidence required before new feature work | Reuse current tests and storage; 0 new runtime modules; Engineering function | VCC-01–04 pass at `2e3e09a`; SQLite copy/reopen check passed; human VCC-05 TTV remains open | 2 active hours; 1 temporary test database; 0 production files; 0 product model tokens; 0 provider spend; run only affected checks | Stop on identity, conflict or schema failure; preserve original database; repair owner code then rerun bound checks |
 | 2. Test first-value and offer | Named host segment and first-value path | Reuse Node package; no payment or route implementation; Product function | VCC-05 timed on clean environment; learning hypothesis recorded before observation; success requires measured pain in at least 3 of 5 qualified teams and one actual voluntary `$1` contribution before any demand claim | 1 discovery session, 5 qualified conversations maximum; 0 product model tokens; 0 paid effects without separate authority; 0 new modules; 0 external spend | If threshold fails, pivot or stop; no payment collection is authorized by this document; recheck after each completed conversation |
-| 3. Consider revision-bound Sheets CSV editing or a host route | Spreadsheet / cross-device pain remains hypothetical | Reuse Sheets UI; require Base atomic batch and refreshed Database pin; no second store; named owners | Named consumer and approved typed contract; batch VCC proves full validation, stale-revision conflict and no partial commit | Discovery cap: 60 active minutes, 1 note under 8 KiB, 0 modules, 0 product model tokens, 0 spend; wait for consumer evidence and Base contract, recheck on receipt | Stop if no owner/pain signal or atomicity proof; keep routes closed and record a successor trigger |
+| 3. Consider revision-bound Sheets CSV editing or a host route | Spreadsheet / cross-device pain remains hypothetical | Reuse Sheets UI and the pinned Base atomic batch; no second store; named owners | Named consumer and approved typed contract; batch VCC proves full validation, stale-revision conflict and no partial commit | Discovery cap: 60 active minutes, 1 note under 8 KiB, 0 modules, 0 product model tokens, 0 spend; wait for consumer evidence and Base contract, recheck on receipt | Stop if no owner/pain signal or atomicity proof; keep routes closed and record a successor trigger |
 
 The active-time and artifact limits are proposed per increment; they are not a completion-time promise. The authoring task itself is capped at one Markdown file, zero runtime modules, `$0` spend, at most 600 lines and under 500,000 bytes, as `npm run budgets:check` enforces. Load additional guideline modules only when their decision is in scope.
 
