@@ -28,6 +28,17 @@ The host derives `authenticatedPrincipal` from its own verified identity binding
 
 The Singapore planning-area GeoJSON and licence stay under their Geo source owner. If a shared writable POI dataset is approved, link its records to planning areas by Geo feature ID. Listing publication, private notes and product-specific permissions belong to those product owners.
 
+## Save several records and keep views
+
+The host calls these Base operations through the same `database.execute`:
+
+- `record.batch` saves up to 250 creates, updates and deletes in one table as one revision, or none of them. The policy is asked about each change by its own name (`record.create`, `record.update` or `record.delete`) as well as `record.batch`, so a batch cannot do more than the caller may do one record at a time.
+- `view.set` and `view.delete` keep named views with their table. Read one with `view.project` and its `viewId`.
+
+A policy that lists allowed operations must add these names before clients can use them. A batch result includes the changes that undo it, and `createRecordHistory` from `@agentic-base/views-react` steps back through several. Base describes the [requests and limits](https://github.com/huijoohwee/agentic-base#save-change-and-undo).
+
+Existing database files work unchanged. An earlier release opens a file that has saved views, ignores them and keeps them.
+
 ## Use as a local catalog store
 
 Static JSON remains the simplest published snapshot. A trusted product host that needs structured edits or shared local reads can map catalog rows to an Agentic Base table and use the authenticated database.execute contract above. Keep the SQLite file private to that host; do not place it in browser assets. Every write uses the returned revision, and a conflict requires a reload before retrying.
