@@ -69,14 +69,14 @@ test('a described folder can be listed, described and joined, and every answer n
 test('a profile counts every row and its statistics match a hand calculation', async t => {
   const source = setup(t).open(), { columns } = await source.profile({ table: 'shops' });
   const by = Object.fromEntries(columns.map(column => [column.name, column]));
-  assert.deepEqual(by.id, { name: 'id', type: 'string', empty: 0, emptyPct: 0, distinct: 4, unique: true, minLength: 1, maxLength: 1, padded: 0, caseVariants: 0 });
+  assert.deepEqual(by.id, { name: 'id', type: 'string', empty: 0, emptyPct: 0, distinct: 4, unique: true, minLength: 1, maxLength: 1, avgLength: 1, padded: 0, caseVariants: 0 });
   assert.deepEqual([by.name.empty, by.name.emptyPct, by.name.padded], [1, 25, 1]);
   // 1, 2, 3, 10: mean 4, median 2.5, squared differences 9 + 4 + 1 + 36 = 50.
   const { min, p25, median, p75, max, mean, stddev } = by.stalls;
   assert.deepEqual([min, p25, median, p75, max, mean], [1, 1.75, 2.5, 4.75, 10, 4]);
   assert.ok(Math.abs(stddev - Math.sqrt(50 / 3)) < 1e-9);
   assert.deepEqual(by.open.top, [{ value: 1, count: 2 }, { value: 0, count: 1 }]);
-  assert.deepEqual([by.since.min, by.since.max], ['2020-01-01', '2024-05-06']);
+  assert.deepEqual([by.since.min, by.since.max, by.since.future], ['2020-01-01', '2024-05-06', 0]);
   await assert.rejects(source.profile({ table: 'shops', columns: ['nope'] }), refusal('UNKNOWN_COLUMN'));
 
   const sql = 'SELECT median(stalls), percentile_cont(stalls, 0.25), stddev_pop(stalls), corr(stalls, stalls * -2), median(NULL) FROM shops';
@@ -85,6 +85,48 @@ test('a profile counts every row and its statistics match a hand calculation', a
   assert.ok(Math.abs(row[2] - Math.sqrt(50 / 4)) < 1e-9 && Math.abs(row[3] + 1) < 1e-9);
   await assert.rejects(source.query({ sql: 'SELECT median(name) FROM shops' }), refusal('SQL_FAILED'));
   await assert.rejects(source.query({ sql: 'SELECT percentile_cont(stalls, 50) FROM shops' }), refusal('SQL_FAILED'));
+});
+
+test('a profile shows rare categories and future dates, and leaves rare values out where they say nothing', async t => {
+  // Kinds: a 4, b 3, c 3, d 2, e 2, f 2 and Aa 1. Of 1,001 names one repeats, and so do two of ten codes.
+  const kinds = [...'aaaabbbcccddeeff', 'Aa'], days = ['2020-01-01', '9999-12-31', '9999-12-30'];
+  const table = { name: 'items', schema: { primaryKey: ['id'], fields: [field('id', 'integer'), field('kind', 'string'), field('name', 'string'), field('code', 'string'), field('day', 'date')] },
+    csv: 'id,kind,name,code,day\n' + Array.from({ length: 1002 }, (_, id) => `${id},${kinds[id] ?? ''},n${id % 1001},${id < 12 ? id % 10 : ''},${days[id] ?? ''}\n`).join('') };
+  const by = Object.fromEntries((await setup(t, [table]).open().profile({ table: 'items' })).columns.map(column => [column.name, column]));
+  assert.deepEqual(by.kind.top.map(item => [item.value, item.count]), [['a', 4], ['b', 3], ['c', 3], ['d', 2], ['e', 2]]);
+  assert.deepEqual(by.kind.rare, [{ value: 'Aa', count: 1 }, { value: 'd', count: 2 }]);
+  assert.equal(by.kind.avgLength, 1.1);
+  assert.deepEqual([by.name.distinct, by.name.top.length, by.name.rare], [1001, 5, undefined]);
+  assert.deepEqual([by.code.distinct, by.code.rare], [10, undefined]);
+  assert.equal(by.day.future, 2);
+
+  const linked = { ...VISITS, schema: { ...VISITS.schema, primaryKey: ['day'] }, csv: 'shop,day,spend\n' + Array.from({ length: 28 }, (_, day) => `s${day % 7},2026-01-${String(day + 1).padStart(2, '0')},1\n`).join('') };
+  const shops = { ...SHOPS, csv: 'id,name,stalls,open,since\n' + Array.from({ length: 7 }, (_, id) => `s${id},,,,\n`).join('') };
+  const [shop] = (await setup(t, [shops, linked]).open().profile({ table: 'visits', columns: ['shop'] })).columns;
+  assert.deepEqual([shop.distinct, shop.top.length, shop.rare], [7, 5, undefined]);
+});
+
+test('a wrong table, column, schema or search word is answered with what exists', async t => {
+  const source = setup(t).open(), says = (code, text) => error => { assert.equal(error.code, code); assert.match(error.message, text); return true; };
+  await assert.rejects(source.describe({ table: 'public.shops' }), says('UNKNOWN_TABLE', /Did you mean shops\?$/));
+  await assert.rejects(source.profile({ table: 'orders' }), says('UNKNOWN_TABLE', /The tables are shops, visits\.$/));
+  await assert.rejects(source.query({ sql: 'SELECT * FROM coffee_shops' }), says('SQL_REFUSED', /no such table: coffee_shops\. Did you mean shops\?$/));
+  await assert.rejects(source.query({ sql: 'SELECT s.seats FROM shops s' }), says('SQL_REFUSED', /shops has id, name, stalls, open, since\.$/));
+  await assert.rejects(source.profile({ table: 'shops', columns: ['seats'] }), says('UNKNOWN_COLUMN', /It has id, name, stalls, open, since\.$/));
+  await assert.rejects(source.query({ sql: "SELECT id FROM shops WHERE name ILIKE 'a%'" }), says('SQL_REFUSED', /SQLite's dialect\.$/));
+
+  const nothing = await source.list({ search: 'train station' });
+  assert.deepEqual([nothing.count, nothing.tables, nothing.note], [0, [], 'No table matches every word. The tables are shops, visits.']);
+  assert.equal((await source.list({ search: 'shop' })).note, undefined);
+
+  const ask = where => source.query({ sql: `SELECT table_name FROM information_schema.tables ${where}` });
+  const missed = await ask("WHERE table_schema = 'public'");
+  assert.equal(missed.returnedRows, 0);
+  assert.match(missed.note, /only schema is main/);
+  for (const where of ['', "WHERE table_schema = 'main'", "WHERE table_schema NOT IN ('pg_catalog', 'information_schema')"]) {
+    const found = await ask(where);
+    assert.deepEqual([found.returnedRows, found.note], [2, undefined], where);
+  }
 });
 
 test('queries cannot write, attach a file or run a second statement', async t => {

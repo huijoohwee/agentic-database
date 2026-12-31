@@ -63,14 +63,19 @@ export function profileTable(db, table, chosen) {
       Object.assign(out, { min: values[0], p1: at(0.01), p5: at(0.05), p25: at(0.25), median: at(0.5), p75: at(0.75), p95: at(0.95), p99: at(0.99),
         max: values.at(-1), mean: round(values.reduce((sum, value) => sum + value, 0) / filled), stddev: round(spread(values, 1)),
         zeros: values.filter(value => value === 0).length, negatives: values.filter(value => value < 0).length });
-    } else if (type === 'date') Object.assign(out, get(`SELECT min("${name}") min, max("${name}") max FROM "${from}"`));
+    } else if (type === 'date') Object.assign(out, get(`SELECT min("${name}") min, max("${name}") max,
+      count(*) FILTER (WHERE "${name}" > date('now', 'localtime')) future FROM "${from}"`));
     else if (type === 'string') Object.assign(out, get(`SELECT min(length("${name}")) minLength, max(length("${name}")) maxLength,
-      sum("${name}" <> trim("${name}")) padded FROM "${from}"`),
+      round(avg(length("${name}")), 1) avgLength, sum("${name}" <> trim("${name}")) padded FROM "${from}"`),
     // Values that differ only in letter case often mean one thing spelled two ways.
     { caseVariants: distinct - get(`SELECT count(DISTINCT lower("${name}")) n FROM "${from}"`).n });
-    if (!out.unique) out.top = db.prepare(`SELECT "${name}" value, count(*) count FROM "${from}" WHERE "${name}" IS NOT NULL
-      GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5`).all()
+    const common = (order, limit) => db.prepare(`SELECT "${name}" value, count(*) count FROM "${from}" WHERE "${name}" IS NOT NULL
+      GROUP BY 1 ORDER BY 2 ${order}, 1 LIMIT ${limit}`).all()
       .map(({ value, count }) => ({ value: typeof value === 'string' && value.length > 80 ? value.slice(0, 80) + '…' : value, count }));
+    if (!out.unique) out.top = common('DESC', 5);
+    // Among categories, a value used once or twice is often a misspelling. Among names, codes and checked links it says nothing.
+    const category = type === 'string' && distinct <= 1000 && distinct * 2 <= filled && !table.foreignKeys.some(key => key.fields.includes(name));
+    if (category && distinct > 5) out.rare = common('ASC', Math.min(5, distinct - 5));
     return out;
   });
 }

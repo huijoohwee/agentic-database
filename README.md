@@ -90,7 +90,9 @@ Queries use SQLite's dialect on a copy in memory. A second process runs them and
 to change that. A result holds at most `maxRows` rows (100 unless you ask for more) and about 40 kB, and `truncated` says when
 rows were left out. Each answer names the source, date, licence and caveat of its tables. SQLite has no `median`,
 `percentile_cont`, `stddev`, `stddev_pop` or `corr`, so these are added. `information_schema.tables` and
-`information_schema.columns` work too. A source that is exported again or saved is loaded again at the next call.
+`information_schema.columns` work too, under the schema name `main`. A wrong table or column name, or a search without a match, is
+answered with the names that exist. A profile lists the rarest values of a category column, where misspellings show up, and counts
+dates after today. A source that is exported again or saved is loaded again at the next call.
 
 Agentic Gateway can offer these four calls as MCP tools; see its `docs/tables.md`.
 
