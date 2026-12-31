@@ -56,6 +56,9 @@ test('tampering, incomplete fields, invalid points and late Base failures leave 
     d => { d.features[0].geometry.coordinates = [1, 120]; },
     d => { d.features[1].id = 'alpha'; },
     d => { d.features[1].id = 'invalid id'; },
+    d => { delete d.features[0].properties.areaId; },
+    d => { d.attribution.sourceUrl = 'http://example.org/insecure'; },
+    d => { d.features[0].geometry = { type: 'Polygon', coordinates: [[[103, 1], [104, 1], [104, 2], [103, 1]]] }; },
   ]) {
     const data = document();
     change(data);

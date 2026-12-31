@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { linkSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
+import { readPlaceRecords } from 'agentic-geo/place-records';
 import { openDatabase } from './index.mjs';
 
 const baseId = 'places', tableId = 'directory';
@@ -76,8 +77,11 @@ function records(bytes, datasetSha256) {
   const input = Buffer.from(bytes);
   if (createHash('sha256').update(input).digest('hex') !== datasetSha256) throw Error('Directory digest mismatch');
   const data = JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(input));
-  if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) || !data.features.length)
-    throw Error('Expected a nonempty point collection');
+  // Agentic Geo owns the place format: IDs, names, areas, geometry and source credit. It asks which input the file came
+  // from, and this import lets a file leave that out.
+  const given = data?.attribution;
+  const { places } = readPlaceRecords(given && given.inputSha256 === undefined
+    ? { ...data, attribution: { inputNote: 'Not stated.', ...given } } : data);
   const info = { datasetSha256 };
   for (const key of credit) {
     if (optionalCredit.includes(key) && data.attribution?.[key] === undefined) continue;
@@ -93,16 +97,13 @@ function records(bytes, datasetSha256) {
       source[key] = required(unitInfo?.[key], key);
     if (!/^[a-f0-9]{64}$/.test(source.inputSha256)) throw Error('Invalid unit source digest');
   }
-  const rows = data.features.map(feature => {
-    const coords = feature?.geometry?.coordinates;
-    if (feature?.type !== 'Feature' || feature.geometry?.type !== 'Point' ||
-        !Array.isArray(coords) || coords.length !== 2 || !coords.every(Number.isFinite) ||
-        Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 90) throw Error('Expected a reviewed point');
-    const id = required(feature.id, 'id');
+  const rows = places.map((place, index) => {
+    const { id, geometry } = place, feature = data.features[index];
+    if (geometry.type !== 'Point') throw Error('Expected a reviewed point');
     if (ids.has(id)) throw Error('Duplicate directory ID');
     ids.add(id);
-    const values = { ...info, longitude: coords[0], latitude: coords[1] };
-    for (const key of properties) values[key] = required(feature.properties?.[key], key);
+    const values = { ...info, longitude: geometry.coordinates[0], latitude: geometry.coordinates[1] };
+    for (const key of properties) values[key] = required(place[key], key);
     const access = feature.properties.access;
     if (codes.size && access !== null) {
       if (!codes.has(access?.id) || !Number.isInteger(access.meters) || access.meters < 0 ||
