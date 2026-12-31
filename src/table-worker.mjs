@@ -58,7 +58,26 @@ const dialect = () => ({ name: 'SQLite', version: db.prepare('SELECT sqlite_vers
   notes: 'Dates are ISO text: use date() and strftime(), not DATE_TRUNC. LIKE ignores case for plain letters; there is no ILIKE or QUALIFY. '
     + 'Booleans are 0 or 1. Added aggregates: median(x), percentile_cont(x, fraction), stddev(x), stddev_pop(x), corr(x, y).' });
 
-const tableNamed = name => tables.get(name) ?? refuse('UNKNOWN_TABLE', `There is no table named ${name}. List the tables first.`);
+const listed = (names, limit = 20) => names.slice(0, limit).join(', ') + (names.length > limit ? ` and ${names.length - limit} more` : '');
+const wordsOf = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const mentioned = text => [...tables.values()].filter(({ name }) => new RegExp(`\\b${name}\\b`, 'i').test(text));
+const allTables = () => tables.size ? `The tables are ${listed([...tables.keys()])}.` : 'The source holds no tables.';
+
+// A refusal names what does exist, so the caller can correct the name without another call.
+function closestTables(wanted) {
+  const asked = new Set(wordsOf(wanted)), known = [...tables.keys()];
+  const shared = name => wordsOf(name).filter(word => asked.has(word)).length, most = Math.max(0, ...known.map(shared));
+  return most ? `Did you mean ${listed(known.filter(name => shared(name) === most))}?` : allTables();
+}
+
+function sqlHint(message, text) {
+  const [, kind, name] = /^no such (table|column): (.+)$/.exec(message) ?? [], used = kind === 'column' ? mentioned(text) : [];
+  if (kind === 'table') return closestTables(name);
+  if (used.length) return used.map(table => `${table.name} has ${listed(table.fields.map(field => field.name), 40)}.`).join(' ');
+  return "Send one SELECT or WITH query in SQLite's dialect.";
+}
+
+const tableNamed = name => tables.get(name) ?? refuse('UNKNOWN_TABLE', `There is no table named ${name}. ${closestTables(name)}`);
 const origin = ({ name, title, caveat, source }) => ({ table: name, title, ...(caveat ? { caveat } : {}), ...source });
 
 // Large integers do not fit a JavaScript number, and JSON has no infinity or binary value.
@@ -79,7 +98,8 @@ const methods = {
       const text = JSON.stringify([table.name, table.title, table.description, table.fields, table.source]).toLowerCase();
       return words.every(word => text.includes(word));
     });
-    return { dialect: dialect(), count: found.length, totalCount: tables.size, tables: found.map(({ name, title, description, rowCount, fields, source }) =>
+    return { dialect: dialect(), count: found.length, totalCount: tables.size,
+      ...(words.length && !found.length ? { note: `No table matches every word. ${allTables()}` } : {}), tables: found.map(({ name, title, description, rowCount, fields, source }) =>
       ({ name, title, description, rowCount, columnCount: fields.length, edition: source.edition, asOf: source.asOf })) };
   },
 
@@ -94,7 +114,7 @@ const methods = {
   profile: ({ table: name, columns }) => {
     const table = tableNamed(name);
     const unknown = columns?.find(column => !table.fields.some(field => field.name === column));
-    if (unknown) refuse('UNKNOWN_COLUMN', `${name} has no column named ${unknown}`);
+    if (unknown) refuse('UNKNOWN_COLUMN', `${name} has no column named ${unknown}. It has ${listed(table.fields.map(field => field.name), 40)}.`);
     return { rowCount: table.rowCount, primaryKey: table.primaryKey, columns: profileTable(db, table, columns), source: origin(table) };
   },
 
@@ -106,7 +126,7 @@ function query({ sql, maxRows = 100 }) {
   let statement;
   // As a subquery the text can only read: SQLite has no way to write, attach a file or start a second statement there.
   try { statement = db.prepare(`SELECT * FROM (\n${text}\n) LIMIT ${maxRows + 1}`); }
-  catch (error) { refuse('SQL_REFUSED', `${error.message}. Send one SELECT or WITH query in SQLite's dialect.`); }
+  catch (error) { refuse('SQL_REFUSED', `${error.message}. ${sqlHint(error.message, text)}`); }
   statement.setReadBigInts(true);
   statement.setReturnArrays(true);
   const rows = [];
@@ -120,10 +140,12 @@ function query({ sql, maxRows = 100 }) {
     }
   } catch (error) { refuse('SQL_FAILED', error.message); }
   if (truncated && !rows.length) refuse('RESULT_TOO_LARGE', 'One row is larger than the result limit. Choose fewer columns.');
-  const used = [...tables.values()].filter(({ name }) => new RegExp(`\\b${name}\\b`, 'i').test(text));
+  // Other databases call their schema public. Here that filter finds nothing, which reads as "there are no tables".
+  const otherSchema = /\btable_schema\s*(=|in\b|like\b)/i.test(text) && !/'main'/i.test(text);
   return { columns: statement.columns().map(column => column.name), rows, returnedRows: rows.length, truncated,
     ...(truncated ? { note: 'More rows exist. Count, group or filter in SQL instead of reading them all.' } : {}),
-    sources: used.map(origin) };
+    ...(otherSchema ? { note: "The only schema is main. Filter on table_schema = 'main', or leave that filter out." } : {}),
+    sources: mentioned(text).map(origin) };
 }
 
 const opened = open().then(() => null, error => error);
