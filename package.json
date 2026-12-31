@@ -11,7 +11,8 @@
     ".": "./src/index.mjs",
     "./private-folder": "./src/private-folder.mjs",
     "./revision-file": "./src/revision-file.mjs",
-    "./message-store": "./src/message-store.mjs"
+    "./message-store": "./src/message-store.mjs",
+    "./table-source": "./src/table-source.mjs"
   },
   "scripts": {
     "dev": "npm --prefix src/preview run dev",
@@ -27,7 +28,7 @@
     "test:budgets": "node --test test/budgets.test.mjs",
     "import:directory": "node scripts/import-directory.mjs",
     "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
-    "test:integration": "node --test test/integration.test.mjs test/batch-views.test.mjs test/import-directory.test.mjs test/import-batches.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs test/batch-views.test.mjs test/import-directory.test.mjs test/import-batches.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs test/table-source.test.mjs",
     "precheck": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
     "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
