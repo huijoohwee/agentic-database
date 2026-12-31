@@ -61,6 +61,39 @@ From `units.parent`, follow `directory.station` for the nearest stop and `walkMe
 distance. Unlinked venues remain in the directory. The importer checks the source digest format, IDs,
 references, bounds and row limits. The reviewed producer owns matching and travel-time calculations.
 
+## Ask questions of local tables with SQL
+
+`agentic-database/table-source` lists, describes, profiles and queries tables for analysis. It never writes to them.
+
+```js
+import { openTableSource } from 'agentic-database/table-source';
+
+const tables = openTableSource({ paths: ['/data/tables', '/private/data/shared.sqlite'] });
+await tables.list({ search: 'station' });
+await tables.describe({ table: 'sg_hawker_centres' });  // meaning, keys, links, sample rows, source and licence
+await tables.profile({ table: 'sg_hawker_centres' });   // exact counts, empty values, spread and common values
+await tables.query({ sql: 'SELECT planning_area, count(*) FROM sg_hawker_centres GROUP BY 1', maxRows: 50 });
+tables.close();
+```
+
+A path is one of two things:
+
+- **A folder with a `datapackage.json`** in the [Data Package](https://datapackage.org/) format, such as the one Agentic Data
+  writes with `npm run tables`. Each table needs a CSV file and its `sha256:` hash. A file that does not match is refused.
+- **An Agentic Database file.** Every base in it is read through Base's `table.list` and `record.list`. Tables are named
+  `<base>_<table>`, a single link becomes a foreign key, and a multiple link becomes a JSON list for `json_each`.
+
+Without `paths`, the source reads `AGENTIC_TABLES`, a list separated like `PATH`. Anyone who can call the source can read every
+table in it, so name only files the caller may see.
+
+Queries use SQLite's dialect on a copy in memory. A second process runs them and is stopped after ten seconds; set `timeoutMs`
+to change that. A result holds at most `maxRows` rows (100 unless you ask for more) and about 40 kB, and `truncated` says when
+rows were left out. Each answer names the source, date, licence and caveat of its tables. SQLite has no `median`,
+`percentile_cont`, `stddev`, `stddev_pop` or `corr`, so these are added. `information_schema.tables` and
+`information_schema.columns` work too. A source that is exported again or saved is loaded again at the next call.
+
+Agentic Gateway can offer these four calls as MCP tools; see its `docs/tables.md`.
+
 ## Keep private records on this computer
 
 Three files help a local product keep records that belong to one person. Each uses only Node and can be used alone. Shared tables, queries and access policy stay with `openDatabase`.

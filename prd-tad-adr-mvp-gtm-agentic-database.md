@@ -9,7 +9,7 @@ adr_revision: "0.2.0"
 mvp_revision: "0.2.0"
 gtm_revision: "0.2.0"
 date: "2026-12-16"
-updated_date: "2026-12-28"
+updated_date: "2026-12-31"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Product function"
@@ -169,7 +169,7 @@ One Node host uses one private local SQLite file through the existing Agentic Ba
 - Browser or mobile database runtime, database administration UI, or write access from the preview.
 - Authentication provider, identity directory, role catalog or product-specific permission model.
 - Schema migration, automatic recovery, distributed locking, encryption/key management or availability guarantees.
-- MCP, WebMCP, `/`, `#`, `@` routes, model calls and agent loops.
+- MCP, WebMCP, `/`, `#`, `@` routes, model calls and agent loops. [ADR-003](#adr-003-answer-read-only-sql-over-local-tables) adds a module that a host can serve; this repository still runs no server.
 - Pricing enforcement, paid feature tiers, add-ons, overages, payment processing, revenue forecasts or audience projections.
 
 ### Dependencies
@@ -462,11 +462,11 @@ All values are estimates or bounds, not invoices. No monthly TCO or savings clai
 
 ## ADR-002: Own the Private Local Files That Products Share
 
-**Status:** Accepted by the product owner, 2026-12-28.
-**Context:** MSME Launch keeps chat records and one acquisition deal on the user's computer. The code had no product meaning, and this repository already owns local persistence. The owner asked for one reusable home.
-**Decision:** Hold the private folder, the revisioned JSON file and the message-channel SQLite store here as separate files with no runtime dependency. Move the store unchanged, so existing files keep their format and identity. Products keep record meaning, retention and wording. Agentic Gateway keeps the message contract.
-**Alternatives:** Agentic Data holds reviewed datasets and excludes private notes. Putting these records in Base snapshots would rewrite a whole snapshot for each message and cannot hold one process's lock. Agentic Graph's Source Files store lives in the browser, which a local server cannot read.
-**Consequences:** One consumer exists today, so reuse savings stay unmeasured. A format change here needs a migration for files already on users' computers.
+**Status:** Accepted by the product owner, 2026-12-28. **Context:** MSME Launch keeps chat records and one acquisition deal on the user's computer. The code had no product meaning, and this repository already owns local persistence. The owner asked for one reusable home. **Decision:** Hold the private folder, the revisioned JSON file and the message-channel SQLite store here as separate files with no runtime dependency. Move the store unchanged, so existing files keep their format and identity. Products keep record meaning, retention and wording. Agentic Gateway keeps the message contract. **Alternatives:** Agentic Data holds reviewed datasets and excludes private notes. Putting these records in Base snapshots would rewrite a whole snapshot for each message and cannot hold one process's lock. Agentic Graph's Source Files store lives in the browser, which a local server cannot read. **Consequences:** One consumer exists today, so reuse savings stay unmeasured. A format change here needs a migration for files already on users' computers.
+
+## ADR-003: Answer Read-Only SQL over Local Tables
+
+**Status:** Proposed, 2026-12-31. The product owner asked for local data to work with general data-analysis tools. **Context:** Those tools look for a source with schema discovery and read-only SQL. Each base is stored as one JSON value, so no SQL tool can read its tables. **Decision:** Add `agentic-database/table-source`. It copies tables into memory from a Data Package folder or, through the Base read contract, from a database file. It answers list, describe, profile and query. The caller's SQL runs only as a subquery on the copy, in a child process that is stopped at a time limit. Agentic Data owns its table descriptions and Agentic Gateway owns the MCP tools. No repository imports another at run time. **Alternatives:** SQL on the original file, even opened read-only, still allows `ATTACH`, which can create files. SQL inside Gateway would add a second query owner. A hosted warehouse adds cost and a second copy of the data. **Consequences:** Every table is loaded into memory: about 0.8 s for 174,000 rows on the owner's Mac. A caller can read every table in the source, so the host decides which paths to name. Base stays the only way to write. **Evidence:** `test/table-source.test.mjs`.
 
 ## MVP: Shared Local Base Records
 
