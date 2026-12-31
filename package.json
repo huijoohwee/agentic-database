@@ -33,7 +33,8 @@
     "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/2f123800661a9cf13c5c70339af0602a2eda0df8"
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/2f123800661a9cf13c5c70339af0602a2eda0df8",
+    "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/f1b4e7f8267dc5e6d7455878401f1fbe88d05d88"
   },
   "devDependencies": {
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/19dd6852c8728420d202faae1cc636360e75b3d4",

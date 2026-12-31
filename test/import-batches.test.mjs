@@ -12,7 +12,8 @@ function setup(t) {
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const load = (venues, { credit = 'Synthetic', change = () => {} } = {}) => {
     const data = { type: 'FeatureCollection',
-      attribution: { source: credit, licence: credit, asOf: '2026-01-01', accessedOn: '2026-01-02', sourceUrl: credit, licenceUrl: credit },
+      attribution: { source: credit, licence: credit, asOf: '2026-01-01', accessedOn: '2026-01-02',
+        sourceUrl: 'https://example.org/' + credit, licenceUrl: 'https://example.org/' + credit },
       features: Array.from({ length: venues }, (_, index) => ({ type: 'Feature', id: `venue-${index}`,
         geometry: { type: 'Point', coordinates: [103.8, 1.3] },
         properties: { name: `Venue ${index}`, category: 'Garden', area: 'Centre', areaId: 'zone:c', summary: 'Fixture' } })) };
@@ -53,14 +54,15 @@ test('a large directory is saved whole, in a few revisions', async t => {
 test('repeated long credits are split by size, not only by count', async t => {
   const { load, read } = setup(t);
   // 240 rows fit one batch by count, but their credits take over 1 MB.
-  const { filename, done } = load(240, { credit: 'é'.repeat(590) });
+  const { filename, done } = load(240, { credit: 'é'.repeat(570) });
   assert.ok((await done).revision > 3);
   assert.equal((await read(filename)).length, 240);
 });
 
 test('a bad row in a later batch leaves no file, and units still link across batches', async t => {
   const { directory, load, read } = setup(t);
-  await assert.rejects(load(300, { change: data => { data.features[299].id = 'not valid'; } }).done, /INVALID_ID/);
+  // The place format allows a full stop in an ID and Base does not, so only the last batch fails.
+  await assert.rejects(load(300, { change: data => { data.features[299].id = 'venue.299'; } }).done, /INVALID_ID/);
   assert.deepEqual(readdirSync(directory), []);
   const { filename, done } = load(260, { change(data) {
     data.attribution.units = { ...data.attribution, inputSha256: 'a'.repeat(64) };
