@@ -199,6 +199,55 @@ test('a database file is read through the Base contract, follows new saves and i
   await assert.rejects(open({ paths: [folder, writePackage(join(dir, 'copy'))] }).list(), refusal('TABLE_NAME_CONFLICT'));
 });
 
+test('key and link names in a package description cannot carry SQL', async t => {
+  const { dir, folder, open } = setup(t), outside = join(dir, 'outside.sqlite');
+  const attack = `id")) STRICT; ATTACH '${outside}' AS z; CREATE TABLE z.t(a); --`;
+  const [foreignKey] = VISITS.schema.foreignKeys, link = change => ({ ...VISITS, schema: { ...VISITS.schema, foreignKeys: [{ ...foreignKey, ...change }] } });
+  for (const tables of [
+    [{ ...SHOPS, schema: { ...SHOPS.schema, primaryKey: [attack] } }],
+    [{ ...SHOPS, schema: { ...SHOPS.schema, primaryKey: ['missing'] } }],
+    [SHOPS, link({ fields: [attack] })],
+    [SHOPS, link({ reference: { resource: 'shops', fields: [attack] } })],
+    [SHOPS, link({ reference: { resource: `shops" (id)) STRICT; ATTACH '${outside}' AS z; CREATE TABLE z.t(a); --`, fields: ['id'] } })],
+  ]) {
+    writePackage(folder, tables);
+    await assert.rejects(open().list(), refusal('TABLE_FILE_INVALID'));
+    assert.equal(existsSync(outside), false);
+  }
+});
+
+test('large records load, and a sample shortens long text', async t => {
+  const { dir, open } = setup(t), filename = join(dir, 'large.sqlite'), database = openDatabase({ filename, authorize: () => true });
+  t.after(() => database.close());
+  const write = async (operation, payload) => {
+    const result = await database.execute('owner', { contractVersion: database.contractVersion, operation, payload });
+    assert.ok(result.ok, result.error?.message);
+  };
+  await write('base.create', { id: 'notes', name: 'Notes' });
+  await write('table.create', { baseId: 'notes', id: 'all', name: 'All', expectedRevision: 1, fields: [{ id: 'body', name: 'Body', type: 'text' }] });
+  await write('record.create', { baseId: 'notes', tableId: 'all', id: 'first', expectedRevision: 2, values: { body: 'a'.repeat(60_000) } });
+  for (const [batch, revision] of [[0, 3], [1, 4], [2, 5]]) await write('record.batch', { baseId: 'notes', tableId: 'all', expectedRevision: revision,
+    changes: Array.from({ length: 100 }, (_, index) => ({ operation: 'create', id: `n${batch}-${index}`, values: { body: 'b'.repeat(3_000) } })) });
+  const source = open({ paths: [filename] });
+  assert.deepEqual((await source.query({ sql: 'SELECT count(*), count(DISTINCT record_id), max(length(body)) FROM notes_all' })).rows, [[301, 301, 60_000]]);
+  const { columns, sample } = await source.describe({ table: 'notes_all' });
+  assert.equal(columns.length, 2);
+  assert.equal(sample.length, 3);
+  assert.ok(sample.every(row => row[1].length <= 81 && row[1].endsWith('…')));
+});
+
+test('a database that was locked while loading can be read once the lock is gone', async t => {
+  const { dir, open } = setup(t), filename = join(dir, 'busy.sqlite');
+  openDatabase({ filename, authorize: () => true }).close();
+  const holder = new DatabaseSync(filename);
+  t.after(() => holder.close());
+  holder.exec('BEGIN IMMEDIATE');
+  const source = open({ paths: [filename] });
+  await assert.rejects(source.list());
+  holder.exec('ROLLBACK');
+  assert.equal((await source.list()).count, 0);
+});
+
 test('the paths come from AGENTIC_TABLES, and an idle source lets its host finish quietly', t => {
   const { folder } = setup(t), module = new URL('../src/table-source.mjs', import.meta.url).href;
   const script = `import { openTableSource } from ${JSON.stringify(module)}; console.log((await openTableSource().list()).count);`;

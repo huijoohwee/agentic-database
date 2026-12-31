@@ -65,6 +65,13 @@ const origin = ({ name, title, caveat, source }) => ({ table: name, title, ...(c
 const plain = value => typeof value === 'bigint' ? Number.isSafeInteger(Number(value)) ? Number(value) : String(value)
   : value instanceof Uint8Array ? `(${value.length} bytes)` : typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
 
+// A sample shows what the values look like, so long text is shortened instead of refused.
+function sampleRows(name) {
+  const statement = db.prepare(`SELECT * FROM ${quote(name)} LIMIT 3`);
+  statement.setReturnArrays(true);
+  return statement.all().map(row => row.map(value => typeof value === 'string' && value.length > 80 ? value.slice(0, 80) + '…' : value));
+}
+
 const methods = {
   list: ({ search }) => {
     const words = search?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
@@ -81,7 +88,7 @@ const methods = {
     const referencedBy = [...tables.values()].flatMap(other => other.foreignKeys.filter(key => key.table === name)
       .map(key => ({ table: other.name, fields: key.fields, references: key.references })));
     return { dialect: dialect(), description, rowCount, primaryKey, foreignKeys, referencedBy, columns: fields,
-      sample: query({ sql: `SELECT * FROM ${quote(name)} LIMIT 3` }).rows, source: origin(table) };
+      sample: sampleRows(name), source: origin(table) };
   },
 
   profile: ({ table: name, columns }) => {
@@ -123,15 +130,15 @@ const opened = open().then(() => null, error => error);
 process.on('disconnect', () => process.exit());
 process.on('message', async ({ id, method, args }) => {
   let reply;
+  const failed = await opened;
   try {
-    const failed = await opened;
     if (failed) throw failed;
     watchdog.postMessage(timeoutMs);
     reply = { result: methods[method](args) };
   } catch (error) {
     // A file-system message names the folder, which the caller has no need to see.
     const own = /^[A-Z_]+$/.test(error.code ?? '') && !error.syscall;
-    reply = { error: { code: own ? error.code : 'TABLE_SOURCE_FAILED', message: error.syscall ? `A table source could not be read (${error.code})` : error.message } };
+    reply = { loadFailed: failed !== null, error: { code: own ? error.code : 'TABLE_SOURCE_FAILED', message: error.syscall ? `A table source could not be read (${error.code})` : error.message } };
   }
   watchdog.postMessage(0);
   process.send({ id, ...reply });

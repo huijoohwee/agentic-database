@@ -69,6 +69,11 @@ function fromPackage(folder) {
     const primaryKey = list(schema.primaryKey);
     const foreignKeys = list(schema.foreignKeys).map(({ fields: from, reference }) =>
       ({ fields: list(from), table: reference.resource || name, references: list(reference.fields) }));
+    // These names become part of the SQL that builds the copy, and the folder may come from someone else.
+    const columns = new Set(fields.map(field => field.name)), known = keys => keys.every(key => columns.has(key));
+    if (!known(primaryKey) || !foreignKeys.every(key => key.fields.length && known(key.fields)
+      && [key.table, ...key.references].every(item => typeof item === 'string' && NAME.test(item))))
+      refuse('TABLE_FILE_INVALID', `${name}: a key names an unknown column or an invalid table`);
     const source = {};
     for (const key of ['edition', 'asOf', 'accessedOn', 'attribution']) if (resource[key]) source[key] = resource[key];
     return {
@@ -121,8 +126,15 @@ async function fromDatabase(filename) {
         const columns = table.fields.map(field => ({ field, name: columnName(field.id) }));
         for (const { field, name } of columns) if (field.link && !field.link.multiple)
           foreignKeys.push({ fields: [name], table: names.get(field.link.targetTableId), references: ['record_id'] });
-        for (let offset = 0; offset !== null;) {
-          const page = await read('record.list', { baseId, tableId: table.id, limit: database.limits.maxPageSize, offset });
+        for (let offset = 0, limit = database.limits.maxPageSize; offset !== null;) {
+          let page;
+          try { page = await read('record.list', { baseId, tableId: table.id, limit, offset }); }
+          catch (error) {
+            // Base also limits a page by size, so long records need shorter pages.
+            if (error.code !== 'LIMIT_EXCEEDED' || limit === 1) throw error;
+            limit = Math.ceil(limit / 2);
+            continue;
+          }
           if (page.revision !== base.revision) refuse('TABLE_CHANGED', 'The database changed while it was being read. Try again.');
           for (const { id, values } of page.items) rows.push([id, ...columns.map(({ field }) => {
             const value = values[field.id] ?? null;

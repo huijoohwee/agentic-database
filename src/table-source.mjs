@@ -65,8 +65,8 @@ export function openTableSource({ env = process.env, paths = env.AGENTIC_TABLES?
       const onMessage = reply => {
         if (reply.id !== id) return;
         if (!reply.error) return resolved(reply.result);
-        // Load the sources again next time: the operator may have repaired them.
-        if (/^TABLE_/.test(reply.error.code)) stop();
+        // Load the sources again next time: a lock may be gone, or the operator may have repaired them.
+        if (reply.loadFailed) stop();
         rejected(failure(reply.error.code, reply.error.message));
       };
       const onExit = () => {
