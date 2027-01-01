@@ -98,13 +98,14 @@ Agentic Gateway can offer these four calls as MCP tools; see its `docs/tables.md
 
 ## Keep private records on this computer
 
-Three files help a local product keep records that belong to one person. Each uses only Node and can be used alone. Shared tables, queries and access policy stay with `openDatabase`.
+Four files help a local product keep records that belong to one person. Each uses only Node and can be used alone. Shared tables, queries and access policy stay with `openDatabase`.
 
 | Import | Use |
 |---|---|
 | `agentic-database/private-folder` | `openPrivateFolders('my-product', ['notes'])` creates `~/.agentic/private/my-product/notes`, readable only by this user account. `isLinkedWorktree(checkout)` lets a host keep unfinished code away from real records. |
 | `agentic-database/revision-file` | `openRevisionFile(path, { start, parse })` keeps one JSON document, its current revision and up to twenty earlier ones. A write names the revision it changed and is refused if another window saved first. |
 | `agentic-database/message-store` | `openMessageStore(path)` keeps the Agentic Gateway message channel's turns, conversations and curator queue in one SQLite file. One process can open it at a time. Deleted text is overwritten in the file. |
+| `agentic-database/file-sync-store` | `openFileSyncStore(path)` keeps Agentic Gateway file sync's history and queue in one SQLite file, so a later run knows what changed. Several processes can share it. It holds file names, sizes and hashes, never contents or credentials. Keep it outside the synced folder. |
 
 The product owns what its records mean, how long they stay and the words people see. Errors carry a `code`. A damaged or foreign file is refused and left as it was. Files are not encrypted, and backups copy them.
 

@@ -12,6 +12,7 @@
     "./private-folder": "./src/private-folder.mjs",
     "./revision-file": "./src/revision-file.mjs",
     "./message-store": "./src/message-store.mjs",
+    "./file-sync-store": "./src/file-sync-store.mjs",
     "./table-source": "./src/table-source.mjs"
   },
   "scripts": {
@@ -28,7 +29,7 @@
     "test:budgets": "node --test test/budgets.test.mjs",
     "import:directory": "node scripts/import-directory.mjs",
     "check": "node --check src/index.mjs && node --test test/sqlite.test.mjs",
-    "test:integration": "node --test test/integration.test.mjs test/batch-views.test.mjs test/import-directory.test.mjs test/import-batches.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs test/table-source.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs test/batch-views.test.mjs test/import-directory.test.mjs test/import-batches.test.mjs test/private-folder.test.mjs test/revision-file.test.mjs test/message-store.test.mjs test/file-sync-store.test.mjs test/table-source.test.mjs",
     "precheck": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
     "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
@@ -37,7 +38,7 @@
     "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/f1b4e7f8267dc5e6d7455878401f1fbe88d05d88"
   },
   "devDependencies": {
-    "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/19dd6852c8728420d202faae1cc636360e75b3d4",
+    "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/5deb196355ce428460e42b8ef33b282a27179868",
     "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/175c1e820705326c0f73c3cb0ad4c10695c45650"
   }
 }
